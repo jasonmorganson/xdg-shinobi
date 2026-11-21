@@ -4,15 +4,15 @@
 
 ## Overview
 
-`xdg-shinobi` is a reimplementation of [xdg-ninja](https://github.com/b3nj5m1n/xdg-ninja) I made out of curiosity, which is a shell script to check your $HOME for unwanted files and directories.
+`xdg-shinobi` is a reimplementation of [xdg-ninja](https://github.com/b3nj5m1n/xdg-ninja) I made out of curiosity.
 
-It behaves roughly the same as the original, but with a slightly different user experience.
+It should work as a drop-in replacement for the original, in case it doesn't please open an issue.
 
 ## Installation
 ### From Source
 Clone the repository and build the project with cargo.
 ```bash
-git clone https://github.com/itsyunaya/xdg-shinobi && cd xdg-shinobi
+git clone https://tangled.org/itsyunaya.app/xdg-shinobi && cd xdg-shinobi
 cargo build --release
 ```
 
@@ -24,7 +24,7 @@ cargo install --path .
 ### Nix
 #### Nix run
 ```bash
-nix run github:itsyunaya/xdg-shinobi
+nix run git+https://tangled.org/itsyunaya.app/xdg-shinobi
 ```
 
 #### Installation via Flakes
@@ -32,7 +32,7 @@ nix run github:itsyunaya/xdg-shinobi
 ```nix
 inputs = {
     xdg-shinobi = {
-        url = "github:itsyunaya/xdg-shinobi";
+        url = "git+https://tangled.org/itsyunaya.app/xdg-shinobi";
         inputs.nixpkgs.follows = "nixpkgs";
     };
 };

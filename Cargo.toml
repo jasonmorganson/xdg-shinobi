@@ -1,14 +1,12 @@
 [package]
 name = "xdg-shinobi"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
-
-[profile.release]
-lto = true
-strip = true
-opt-level = 3
-codegen-units = 1
-panic = "abort"
+license = "GPL-3.0"
+repository = "https://tangled.org/itsyunaya.app/xdg-shinobi"
+description = "A program which checks your $HOME for unwanted files and directories."
+categories = [ "command-line-utilities", "filesystem" ]
+keywords = [ "xdg", "xdg-compliance", "xdg-basedir" ]
 
 [dependencies]
 clap = { version = "4.6.6", features = ["std", "derive", "help", "usage", "error-context"], default-features = false }
@@ -18,3 +16,18 @@ pulldown-cmark-mdcat = { version = "=2.14.0", default-features = false }
 rust-embed = "8.12.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
+
+[lints.clippy]
+cargo = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+multiple_crate_versions = "allow"
+needless_return = "allow"
+
+[profile.release]
+lto = true
+strip = true
+opt-level = 3
+codegen-units = 1
+panic = "abort"

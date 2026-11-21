@@ -1,9 +1,8 @@
-#![allow(clippy::needless_return)]
-
 use clap::Parser;
 use crossterm::style::Stylize;
 use pulldown_cmark_mdcat::{
-    Environment, Settings, TerminalProgram, TerminalSize, push_tty, resources::FileResourceHandler,
+    Environment, Settings, TerminalProgram, TerminalSize, Theme, push_tty,
+    resources::FileResourceHandler,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -22,33 +21,33 @@ enum XdgEnvVars {
 }
 
 impl XdgEnvVars {
-    fn as_str_with_rec(&self) -> (&'static str, &'static str) {
+    const fn as_str_with_rec(&self) -> (&'static str, &'static str) {
         match self {
-            XdgEnvVars::DataHome => ("XDG_DATA_HOME", "$HOME/.local/share"),
-            XdgEnvVars::ConfigHome => ("XDG_CONFIG_HOME", "$HOME/.config"),
-            XdgEnvVars::StateHome => ("XDG_STATE_HOME", "$HOME/.local/state"),
-            XdgEnvVars::CacheHome => ("XDG_CACHE_HOME", "$HOME/.cache"),
-            XdgEnvVars::RuntimeDir => ("XDG_RUNTIME_DIR", "/run/user/$UID"),
+            Self::DataHome => ("XDG_DATA_HOME", "$HOME/.local/share"),
+            Self::ConfigHome => ("XDG_CONFIG_HOME", "$HOME/.config"),
+            Self::StateHome => ("XDG_STATE_HOME", "$HOME/.local/state"),
+            Self::CacheHome => ("XDG_CACHE_HOME", "$HOME/.cache"),
+            Self::RuntimeDir => ("XDG_RUNTIME_DIR", "/run/user/$UID"),
         }
     }
 
     // this is subpar, since if i ever wanna add another variable i'll have to do it in two places.
     // the fact that drift could occur can be partially mitigated by a compiletime check via
     // std::mem::variant_count<XdgEnvVars>(), but that function is not yet available in stable rust
-    const ALL: [XdgEnvVars; 5] = [
-        XdgEnvVars::DataHome,
-        XdgEnvVars::ConfigHome,
-        XdgEnvVars::StateHome,
-        XdgEnvVars::CacheHome,
-        XdgEnvVars::RuntimeDir,
+    const ALL: [Self; 5] = [
+        Self::DataHome,
+        Self::ConfigHome,
+        Self::StateHome,
+        Self::CacheHome,
+        Self::RuntimeDir,
     ];
 
-    fn iter() -> impl Iterator<Item = XdgEnvVars> {
+    fn iter() -> impl Iterator<Item = Self> {
         Self::ALL.into_iter()
     }
 
     pub fn check_vars() {
-        XdgEnvVars::iter().for_each(|xdg| {
+        Self::iter().for_each(|xdg| {
             let (x, r) = xdg.as_str_with_rec();
             if env::var(x).is_err() {
                 let msg_warn = format!("The ${x} environment variable is not set, make sure to add it to your shell's configuration before setting any of the other environment variables!");
@@ -111,13 +110,13 @@ fn get_progs_user(prog_vec: &mut Vec<Spec>, prog_dir: &String) -> Result<(), std
                 prog_dir
             );
             std::process::exit(1);
-        }))
+        }));
         });
 
     return Ok(());
 }
 
-fn check_programs(env_vars: EnvVars, args: Args) -> Result<(), std::io::Error> {
+fn check_programs(env_vars: EnvVars, args: &Args) -> Result<(), std::io::Error> {
     let progs: Vec<Spec> = {
         let mut p: Vec<Spec> = Vec::new();
 
@@ -138,9 +137,12 @@ fn check_programs(env_vars: EnvVars, args: Args) -> Result<(), std::io::Error> {
         })?
         .into_string()
         .map_err(|e| {
-            std::io::Error::new(std::io::ErrorKind::InvalidData, format!("Not UTF-8: {e:?}"))
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("Not UTF-8: {}", e.display()),
+            )
         })?;
-    let ignorefile_path = PathBuf::from(format!("{cfg_dir}/xdg-ninja/ignore",));
+    let ignorefile_path = PathBuf::from(format!("{cfg_dir}/xdg-ninja/ignore"));
 
     let ignored_progs: Vec<String> = {
         if let Some(ignorefile_path) = env_vars.xn_ignorefile {
@@ -152,7 +154,7 @@ fn check_programs(env_vars: EnvVars, args: Args) -> Result<(), std::io::Error> {
                 .lines()
                 .collect::<Result<_, _>>()?
         } else {
-            Vec::<String>::with_capacity(0)
+            Vec::<String>::new()
         }
     };
 
@@ -163,8 +165,9 @@ fn check_programs(env_vars: EnvVars, args: Args) -> Result<(), std::io::Error> {
             columns: termsize.columns / 2,
             ..termsize
         },
+        #[allow(clippy::default_trait_access)]
         syntax_set: &Default::default(),
-        theme: Default::default(),
+        theme: Theme::default(),
         syntax_theme: None,
     };
 
@@ -182,7 +185,7 @@ fn check_programs(env_vars: EnvVars, args: Args) -> Result<(), std::io::Error> {
 
             let spec = progs.iter().find(|&q| {
                 q.files.iter().any(|f| {
-                    f.path == format!("$HOME/{}", subpath)
+                    f.path == format!("$HOME/{subpath}")
                         || f.path == format!("$HOME/{}", subpath.to_lowercase())
                 })
             });
@@ -192,7 +195,7 @@ fn check_programs(env_vars: EnvVars, args: Args) -> Result<(), std::io::Error> {
                     .files
                     .iter()
                     .find(|&f| {
-                        f.path == format!("$HOME/{}", subpath)
+                        f.path == format!("$HOME/{subpath}")
                             || f.path == format!("$HOME/{}", subpath.to_lowercase())
                     })
                     .unwrap();
@@ -205,7 +208,7 @@ fn check_programs(env_vars: EnvVars, args: Args) -> Result<(), std::io::Error> {
                     return;
                 }
 
-                let spec_name = spec.name.clone().to_string();
+                let spec_name = spec.name.clone();
 
                 #[rustfmt::skip]
                 println!(
@@ -239,13 +242,13 @@ struct EnvVars {
 }
 
 impl EnvVars {
-    pub fn new(
+    pub const fn new(
         home_dir: String,
         xn_prog_dir: Option<String>,
         xn_append_progs: Option<String>,
         xn_ignorefile: Option<String>,
     ) -> Self {
-        EnvVars {
+        Self {
             home_dir,
             xn_prog_dir,
             xn_append_progs,
@@ -282,7 +285,7 @@ fn main() {
         env::var("XN_IGNOREFILE").ok(),
     );
 
-    if let Err(e) = check_programs(env_vars, args) {
+    if let Err(e) = check_programs(env_vars, &args) {
         eprintln!("{e}");
     }
 
