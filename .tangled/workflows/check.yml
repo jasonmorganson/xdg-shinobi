@@ -1,0 +1,20 @@
+when:
+  - event: push
+    branch: main
+
+engine: microvm
+image: nixos
+
+dependencies:
+  - cargo
+  - rustc
+  - clippy
+  - rustfmt
+  - gcc
+
+steps:
+  - name: "check formatting"
+    command: "cargo fmt --check"
+
+  - name: "run clippy"
+    command: "cargo clippy"
