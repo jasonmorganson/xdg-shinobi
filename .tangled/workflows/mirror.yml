@@ -26,5 +26,5 @@ steps:
         refs/heads/main|refs/tags/v*) ;;
         *) exit 1 ;;
       esac
-      test "$(git rev-parse "$TANGLED_REF^{commit}")" = "$TANGLED_SHA"
+      test "$(git rev-parse "$TANGLED_REF")" = "$TANGLED_SHA"
       git push git@github.com:jasonmorganson/xdg-shinobi.git "$TANGLED_REF:$TANGLED_REF"
