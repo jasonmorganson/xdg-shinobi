@@ -260,13 +260,30 @@ impl EnvVars {
 #[derive(Parser, Debug)]
 #[command(version)]
 struct Args {
+    /// Print XDG defaults from the complete bundled catalog instead of auditing HOME
+    #[arg(long, conflicts_with = "skip_unsupported")]
+    export_env: bool,
+    /// Output syntax (default shell)
+    #[arg(long, value_enum, requires = "export_env")]
+    format: Option<export::Format>,
+    /// Omit a variable by name (repeatable)
+    #[arg(long, requires = "export_env")]
+    exclude: Vec<String>,
     /// Don't display anything for files that do not have fixes available
     #[clap(long)]
     skip_unsupported: bool,
 }
 
+mod export;
+
 fn main() {
     let args = Args::parse();
+    if args.export_env {
+        let mut programs = Vec::new();
+        get_progs_inbuilt(&mut programs);
+        export::print_catalog(&programs, args.format.unwrap_or_default(), &args.exclude);
+        return;
+    }
 
     XdgEnvVars::check_vars();
 

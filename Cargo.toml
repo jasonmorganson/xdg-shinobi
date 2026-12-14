@@ -1,9 +1,9 @@
 [package]
 name = "xdg-shinobi"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 license = "GPL-3.0"
-repository = "https://tangled.org/itsyunaya.app/xdg-shinobi"
+repository = "https://tangled.org/jason.morganson.me/xdg-shinobi"
 description = "A program which checks your $HOME for unwanted files and directories."
 categories = [ "command-line-utilities", "filesystem" ]
 keywords = [ "xdg", "xdg-compliance", "xdg-basedir" ]

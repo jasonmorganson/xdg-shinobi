@@ -1,0 +1,30 @@
+when:
+  - event: push
+    branch: main
+  - event: push
+    tag: "v*"
+engine: microvm
+image: nixos
+dependencies:
+  - git
+  - openssh
+  - coreutils
+steps:
+  - name: Mirror the triggering ref to GitHub
+    command: |
+      set -eu
+      umask 077
+      dir=$(mktemp -d)
+      trap 'rm -rf "$dir"' EXIT
+      printf '%s\n' "$GITHUB_DEPLOY_KEY" > "$dir/key"
+      unset GITHUB_DEPLOY_KEY
+      echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$dir/hosts"
+      export GIT_SSH_COMMAND="ssh -i $dir/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$dir/hosts"
+      git clone --bare https://tangled.org/jason.morganson.me/xdg-shinobi "$dir/source"
+      cd "$dir/source"
+      case "$TANGLED_REF" in
+        refs/heads/main|refs/tags/v*) ;;
+        *) exit 1 ;;
+      esac
+      test "$(git rev-parse "$TANGLED_REF^{commit}")" = "$TANGLED_SHA"
+      git push git@github.com:jasonmorganson/xdg-shinobi.git "$TANGLED_REF:$TANGLED_REF"

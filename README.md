@@ -87,3 +87,24 @@ Also noticeable might be the language I chose to implement it in, which is Rust.
 The data that's used to source information about XDG-noncompliant programs has been taken from upstream `xdg-ninja` verbatim, and is the only directly forked part of it.
 
 In case of any issues or complaints about this program, please refrain from contacting upstream, and rather open an issue in this repository.
+
+## Environment export (v0.3.0 fork)
+
+Developed on [Tangled](https://tangled.org/jason.morganson.me/xdg-shinobi)
+from [itsyunaya.app's GPL-3.0 project](https://tangled.org/itsyunaya.app/xdg-shinobi).
+GitHub mirrors main and release tags. Run without arguments for the original audit.
+
+```sh
+xdg-shinobi --export-env
+xdg-shinobi --export-env --format mise --exclude GOPATH --exclude CARGO_HOME
+xdg-shinobi --export-env --format json
+```
+
+Export reads movable entries from the bundled catalog only. It keeps literal
+paths under the config, data, cache and state roots, skips ambiguous names
+and protects selected profile and startup variables (see src/export.rs).
+Shell and JSON retain variable references. Mise output uses native templates.
+Review before adoption. Changing a path does not migrate existing files.
+
+The hosted Spindle uses the repository secret GITHUB_DEPLOY_KEY for a
+write deploy key scoped to the GitHub mirror. Push main before tagging.
