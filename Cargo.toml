@@ -1,6 +1,6 @@
 [package]
 name = "xdg-shinobi"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "GPL-3.0"
 repository = "https://tangled.org/jason.morganson.me/xdg-shinobi"
@@ -16,6 +16,7 @@ pulldown-cmark-mdcat = { version = "=2.14.0", default-features = false }
 rust-embed = "8.12.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
+tempfile = { version = "3.27.0", default-features = false }
 
 [lints.clippy]
 cargo = { level = "warn", priority = -1 }

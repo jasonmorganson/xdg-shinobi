@@ -269,6 +269,9 @@ struct Args {
     /// Omit a variable by name (repeatable)
     #[arg(long, requires = "export_env")]
     exclude: Vec<String>,
+    /// Atomically replace FILE with the export instead of printing to stdout
+    #[arg(long, requires = "export_env", value_name = "FILE")]
+    output: Option<PathBuf>,
     /// Don't display anything for files that do not have fixes available
     #[clap(long)]
     skip_unsupported: bool,
@@ -281,7 +284,15 @@ fn main() {
     if args.export_env {
         let mut programs = Vec::new();
         get_progs_inbuilt(&mut programs);
-        export::print_catalog(&programs, args.format.unwrap_or_default(), &args.exclude);
+        if let Err(error) = export::write_catalog(
+            &programs,
+            args.format.unwrap_or_default(),
+            &args.exclude,
+            args.output.as_deref(),
+        ) {
+            eprintln!("Export failed: {error}");
+            std::process::exit(1);
+        }
         return;
     }
 

@@ -88,7 +88,7 @@ The data that's used to source information about XDG-noncompliant programs has b
 
 In case of any issues or complaints about this program, please refrain from contacting upstream, and rather open an issue in this repository.
 
-## Environment export (v0.3.0 fork)
+## Environment export (v0.4.0 fork)
 
 Developed on [Tangled](https://tangled.org/jason.morganson.me/xdg-shinobi)
 from [itsyunaya.app's GPL-3.0 project](https://tangled.org/itsyunaya.app/xdg-shinobi).
@@ -98,6 +98,7 @@ GitHub mirrors main and release tags. Run without arguments for the original aud
 xdg-shinobi --export-env
 xdg-shinobi --export-env --format mise --exclude GOPATH --exclude CARGO_HOME
 xdg-shinobi --export-env --format json
+xdg-shinobi --export-env --format mise --output generated.toml
 ```
 
 Export reads movable entries from the bundled catalog only. It keeps literal
@@ -108,3 +109,8 @@ Review before adoption. Changing a path does not migrate existing files.
 
 The hosted Spindle uses the repository secret GITHUB_DEPLOY_KEY for a
 write deploy key scoped to the GitHub mirror. Push main before tagging.
+
+Use `--output FILE` with any export format to replace a file atomically.
+The parent directory must exist. A failed write or empty catalog leaves the
+previous file intact. On Unix the new file has mode 0644. Without this option
+the export goes to stdout. Repeat `--exclude NAME` to omit individual names.
