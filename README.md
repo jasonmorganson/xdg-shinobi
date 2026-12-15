@@ -88,7 +88,7 @@ The data that's used to source information about XDG-noncompliant programs has b
 
 In case of any issues or complaints about this program, please refrain from contacting upstream, and rather open an issue in this repository.
 
-## Environment export (v0.4.0 fork)
+## Environment export (v0.5.0 fork)
 
 Developed on [Tangled](https://tangled.org/jason.morganson.me/xdg-shinobi)
 from [itsyunaya.app's GPL-3.0 project](https://tangled.org/itsyunaya.app/xdg-shinobi).
@@ -98,13 +98,16 @@ GitHub mirrors main and release tags. Run without arguments for the original aud
 xdg-shinobi --export-env
 xdg-shinobi --export-env --format mise --exclude GOPATH --exclude CARGO_HOME
 xdg-shinobi --export-env --format json
+xdg-shinobi --export-env --format json --resolve
 xdg-shinobi --export-env --format mise --output generated.toml
 ```
 
 Export reads movable entries from the bundled catalog only. It keeps literal
 paths under the config, data, cache and state roots, skips ambiguous names
 and protects selected profile and startup variables (see src/export.rs).
-Shell and JSON retain variable references. Mise output uses native templates.
+Shell and JSON retain variable references by default. For absolute paths use
+`--format json --resolve`. This reads the four XDG home variables and falls
+back to HOME defaults, including Library/Caches on macOS. Mise output uses native templates.
 Review before adoption. Changing a path does not migrate existing files.
 
 The hosted Spindle uses the repository secret GITHUB_DEPLOY_KEY for a

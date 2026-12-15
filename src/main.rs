@@ -266,6 +266,9 @@ struct Args {
     /// Output syntax (default shell)
     #[arg(long, value_enum, requires = "export_env")]
     format: Option<export::Format>,
+    /// Expand XDG roots to absolute paths (JSON only)
+    #[arg(long, requires = "export_env")]
+    resolve: bool,
     /// Omit a variable by name (repeatable)
     #[arg(long, requires = "export_env")]
     exclude: Vec<String>,
@@ -287,6 +290,7 @@ fn main() {
         if let Err(error) = export::write_catalog(
             &programs,
             args.format.unwrap_or_default(),
+            args.resolve,
             &args.exclude,
             args.output.as_deref(),
         ) {

@@ -24,3 +24,53 @@ fn file_matches_stdout() {
         );
     }
 }
+
+#[test]
+fn resolved_json_uses_environment_and_respects_exclusions() {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_xdg-shinobi"));
+    cmd.env_clear()
+        .env("HOME", "/home/test")
+        .env("XDG_CONFIG_HOME", "/custom root/")
+        .args([
+            "--export-env",
+            "--resolve",
+            "--format",
+            "json",
+            "--exclude",
+            "GOPATH",
+        ]);
+    let out = cmd.output().unwrap();
+    assert!(out.status.success());
+    let vars: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(vars["ACKRC"], "/custom root/ack/ackrc");
+    assert_eq!(
+        vars["PYTHON_HISTORY"],
+        "/home/test/.local/state/python_history"
+    );
+    assert!(vars.get("GOPATH").is_none());
+    assert!(
+        vars.as_object()
+            .unwrap()
+            .values()
+            .all(|v| v.as_str().unwrap().starts_with('/'))
+    );
+    assert!(
+        !cmd.env("XDG_CONFIG_HOME", "relative")
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+}
+
+#[test]
+fn resolve_requires_json() {
+    for format in ["mise", "shell"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_xdg-shinobi"))
+            .args(["--export-env", "--resolve", "--format", format])
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        assert!(out.stdout.is_empty());
+    }
+}

@@ -93,9 +93,54 @@ fn mappings<'a>(
         .collect()
 }
 
+fn resolve_paths(vars: &mut BTreeMap<&str, String>) -> io::Result<()> {
+    let mut roots = BTreeMap::new();
+    for (key, fallback) in [
+        ("XDG_CONFIG_HOME", ".config"),
+        ("XDG_DATA_HOME", ".local/share"),
+        ("XDG_STATE_HOME", ".local/state"),
+        (
+            "XDG_CACHE_HOME",
+            if cfg!(target_os = "macos") {
+                "Library/Caches"
+            } else {
+                ".cache"
+            },
+        ),
+    ] {
+        let root = match std::env::var_os(key).filter(|s| !s.is_empty()) {
+            Some(value) => value.into(),
+            None => std::path::PathBuf::from(
+                std::env::var_os("HOME")
+                    .ok_or_else(|| io::Error::other("HOME required for XDG defaults"))?,
+            )
+            .join(fallback),
+        };
+        if !root.is_absolute() {
+            return Err(io::Error::other(format!("{key} must be absolute")));
+        }
+        roots.insert(key, root);
+    }
+    for value in vars.values_mut() {
+        let (key, suffix) = value
+            .split_once("}/")
+            .ok_or_else(|| io::Error::other("invalid XDG path"))?;
+        let root = roots
+            .get(key.trim_start_matches("${"))
+            .ok_or_else(|| io::Error::other("unknown XDG root"))?;
+        *value = root
+            .join(suffix.trim_start_matches('/'))
+            .into_os_string()
+            .into_string()
+            .map_err(|_| io::Error::other("XDG path is not UTF-8"))?;
+    }
+    Ok(())
+}
+
 pub fn write_catalog(
     programs: &[super::Spec],
     format: Format,
+    resolve: bool,
     exclude: &[String],
     output: Option<&Path>,
 ) -> io::Result<()> {
@@ -104,7 +149,13 @@ pub fn write_catalog(
         .flat_map(|p| &p.files)
         .filter(|f| f.movable)
         .flat_map(|f| f.help.lines());
-    let vars = mappings(lines, exclude);
+    let mut vars = mappings(lines, exclude);
+    if resolve {
+        if !matches!(format, Format::Json) {
+            return Err(io::Error::other("--resolve requires --format json"));
+        }
+        resolve_paths(&mut vars)?;
+    }
     let Some(path) = output else {
         return render(&mut io::stdout().lock(), format, &vars);
     };
@@ -224,7 +275,7 @@ mod tests {
             })
             .is_err()
         );
-        assert!(write_catalog(&[], Format::Mise, &[], Some(&path)).is_err());
+        assert!(write_catalog(&[], Format::Mise, false, &[], Some(&path)).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"original");
         assert_eq!(dir.path().read_dir().unwrap().count(), 1);
     }
