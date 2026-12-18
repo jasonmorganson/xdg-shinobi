@@ -74,3 +74,36 @@ fn resolve_requires_json() {
         assert!(out.stdout.is_empty());
     }
 }
+
+#[test]
+fn launchd_rejects_invalid_requests_before_publication() {
+    for extra in [
+        "--export-env",
+        "--resolve",
+        "--skip-unsupported",
+        "--format=json",
+        "--output=unused",
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_xdg-shinobi"))
+            .env("XDG_CACHE_HOME", "relative")
+            .args(["--apply-launchd", extra])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2));
+    }
+    let out = Command::new(env!("CARGO_BIN_EXE_xdg-shinobi"))
+        .env("XDG_CACHE_HOME", "relative")
+        .args(["--apply-launchd", "--exclude", "GOPATH"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let error = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        error.contains(if cfg!(target_os = "macos") {
+            "XDG_CACHE_HOME must be absolute"
+        } else {
+            "--apply-launchd requires macOS"
+        }),
+        "{error}"
+    );
+}

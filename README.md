@@ -117,3 +117,16 @@ Use `--output FILE` with any export format to replace a file atomically.
 The parent directory must exist. A failed write or empty catalog leaves the
 previous file intact. On Unix the new file has mode 0644. Without this option
 the export goes to stdout. Repeat `--exclude NAME` to omit individual names.
+
+### macOS login sessions
+
+Run `xdg-shinobi --apply-launchd` as the logged-in user to publish the same
+paths shown by `--export-env --format json --resolve` to the current launchd
+session. Review the JSON first. This can change configuration and credential
+paths for future apps. Repeat `--exclude NAME` to skip specific variables.
+Excluded names and existing files are left alone. To clear a previously
+published name use `launchctl unsetenv NAME` or log out.
+
+Restart running applications to inherit the changes. For persistence, run the
+command from a user LaunchAgent at login. Apps started earlier, or those that
+reset their environment, can still use their own defaults.

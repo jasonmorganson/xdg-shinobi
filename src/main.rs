@@ -259,10 +259,18 @@ impl EnvVars {
 
 #[derive(Parser, Debug)]
 #[command(version)]
+#[command(group(clap::ArgGroup::new("catalog").args(["export_env", "apply_launchd"])))]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Clap maps independent command-line switches to booleans"
+)]
 struct Args {
     /// Print XDG defaults from the complete bundled catalog instead of auditing HOME
     #[arg(long, conflicts_with = "skip_unsupported")]
     export_env: bool,
+    /// Publish resolved catalog paths to future processes in this macOS launchd session
+    #[arg(long, conflicts_with_all = ["export_env", "skip_unsupported", "format", "output", "resolve"])]
+    apply_launchd: bool,
     /// Output syntax (default shell)
     #[arg(long, value_enum, requires = "export_env")]
     format: Option<export::Format>,
@@ -270,7 +278,7 @@ struct Args {
     #[arg(long, requires = "export_env")]
     resolve: bool,
     /// Omit a variable by name (repeatable)
-    #[arg(long, requires = "export_env")]
+    #[arg(long, requires = "catalog")]
     exclude: Vec<String>,
     /// Atomically replace FILE with the export instead of printing to stdout
     #[arg(long, requires = "export_env", value_name = "FILE")]
@@ -284,16 +292,21 @@ mod export;
 
 fn main() {
     let args = Args::parse();
-    if args.export_env {
+    if args.export_env || args.apply_launchd {
         let mut programs = Vec::new();
         get_progs_inbuilt(&mut programs);
-        if let Err(error) = export::write_catalog(
-            &programs,
-            args.format.unwrap_or_default(),
-            args.resolve,
-            &args.exclude,
-            args.output.as_deref(),
-        ) {
+        let mut vars = export::catalog(&programs, &args.exclude);
+        let result = if args.apply_launchd {
+            export::apply_launchd(&mut vars)
+        } else {
+            export::write_catalog(
+                &mut vars,
+                args.format.unwrap_or_default(),
+                args.resolve,
+                args.output.as_deref(),
+            )
+        };
+        if let Err(error) = result {
             eprintln!("Export failed: {error}");
             std::process::exit(1);
         }

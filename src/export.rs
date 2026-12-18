@@ -137,33 +137,64 @@ fn resolve_paths(vars: &mut BTreeMap<&str, String>) -> io::Result<()> {
     Ok(())
 }
 
-pub fn write_catalog(
-    programs: &[super::Spec],
-    format: Format,
-    resolve: bool,
-    exclude: &[String],
-    output: Option<&Path>,
-) -> io::Result<()> {
+pub fn catalog<'a>(programs: &'a [super::Spec], exclude: &[String]) -> BTreeMap<&'a str, String> {
     let lines = programs
         .iter()
         .flat_map(|p| &p.files)
         .filter(|f| f.movable)
         .flat_map(|f| f.help.lines());
-    let mut vars = mappings(lines, exclude);
+    mappings(lines, exclude)
+}
+
+#[cfg(target_os = "macos")]
+pub fn apply_launchd(vars: &mut BTreeMap<&str, String>) -> io::Result<()> {
+    resolve_paths(vars)?;
+    if vars.is_empty() {
+        return Err(io::Error::other("empty launchd export"));
+    }
+    let status = std::process::Command::new("/bin/launchctl")
+        .arg("setenv")
+        .args(
+            vars.iter()
+                .flat_map(|(&name, value)| [name, value.as_str()]),
+        )
+        .status()?;
+    if !status.success() {
+        return Err(io::Error::other(format!(
+            "launchctl setenv failed: {status}"
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn apply_launchd(_: &mut BTreeMap<&str, String>) -> io::Result<()> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "--apply-launchd requires macOS",
+    ))
+}
+
+pub fn write_catalog(
+    vars: &mut BTreeMap<&str, String>,
+    format: Format,
+    resolve: bool,
+    output: Option<&Path>,
+) -> io::Result<()> {
     if resolve {
         if !matches!(format, Format::Json) {
             return Err(io::Error::other("--resolve requires --format json"));
         }
-        resolve_paths(&mut vars)?;
+        resolve_paths(vars)?;
     }
     let Some(path) = output else {
-        return render(&mut io::stdout().lock(), format, &vars);
+        return render(&mut io::stdout().lock(), format, vars);
     };
     replace(path, |file| {
         if vars.is_empty() {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "empty export"));
         }
-        render(file, format, &vars)
+        render(file, format, vars)
     })
 }
 
@@ -275,7 +306,7 @@ mod tests {
             })
             .is_err()
         );
-        assert!(write_catalog(&[], Format::Mise, false, &[], Some(&path)).is_err());
+        assert!(write_catalog(&mut BTreeMap::new(), Format::Mise, false, Some(&path)).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"original");
         assert_eq!(dir.path().read_dir().unwrap().count(), 1);
     }
